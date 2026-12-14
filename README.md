@@ -21,6 +21,10 @@ Avalon-Helper is the thin stdin/stdout JSON bridge between Avalon and the closed
 - [Armorial Contract](https://github.com/CoreMatch/MC-Contract) — canonical ecosystem contracts
 - [Lineage record](docs/LINEAGE-COPYCAT.md) — derivative provenance and upstream comparison
 
+## Build locally
+
+Set `JAVA_HOME` to JDK 17, then run `./gradlew :Helper:jar` from the repository root. The output is `Helper/build/libs/avalon-helper.jar`. Pair it with a v4 Avalon build and its game data as described in the [Avalon distribution guide](https://github.com/CoreMatch/Avalon/blob/main/docs/DISTRIBUTION.md).
+
 ## Limits
 
 Avalon-Helper is not a standalone server, does not open-source the game engine, and does not support arbitrary engine versions.

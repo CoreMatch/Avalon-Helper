@@ -16,10 +16,9 @@ If you are submitting a new implementation, make sure it has a name and descript
 
 ## Style Guidelines
 
-## Style guide
+### Kotlin
 
-### Kotlin :
-[Import this files to IDEA](files/Style.xml)
+For the former IntelliJ IDEA scheme, see the [archived Style.xml](https://github.com/CoreMatch/Avalon-Helper/blob/cd13aab37556d1e96ddb83cc9ebaff66a4cedb62/files/Style.xml). Follow the formatting rules below for current contributions.
 
 ### Follow the formatting guidelines.
 

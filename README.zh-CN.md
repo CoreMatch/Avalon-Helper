@@ -21,6 +21,10 @@ Avalon-Helper 是 Avalon 与闭源 Rusted Warfare 引擎之间的轻量 stdin/st
 - [Armorial 契约](https://github.com/CoreMatch/MC-Contract) — 生态权威契约
 - [谱系记录](docs/LINEAGE-COPYCAT.md) — 衍生来源与上游对照
 
+## 本地构建
+
+将 `JAVA_HOME` 指向 JDK 17，在仓库根目录运行 `./gradlew :Helper:jar`。产物为 `Helper/build/libs/avalon-helper.jar`。按 [Avalon 分发指南](https://github.com/CoreMatch/Avalon/blob/main/docs/DISTRIBUTION.md)与支持 v4 的 Avalon 和游戏数据一起组装。
+
 ## 使用边界
 
 Avalon-Helper 不是独立服务端，不会开源游戏引擎，也不支持任意引擎版本。
