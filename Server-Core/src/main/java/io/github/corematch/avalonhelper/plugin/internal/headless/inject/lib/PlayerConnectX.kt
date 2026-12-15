@@ -44,6 +44,9 @@ class PlayerConnectX(
     var player: PlayerHess? = null
     lateinit var serverConnect: GameVersionServer
 
+    @Volatile
+    var remoteHostGrant: Boolean? = null
+
     @Synchronized
     override fun a(p0: Boolean, p1: Boolean, p2: String?) {
         super.a(p0, p1, p2)
@@ -102,7 +105,7 @@ class PlayerConnectX(
 
                             /* Admin Ui */
                             it.skip(1)
-                            o.writeBoolean(player!!.isAdmin)
+                            o.writeBoolean(remoteHostGrant ?: player!!.isAdmin)
                             o.transferTo(it)
                             packetHess.c = o.getByteArray()
                         }
@@ -146,7 +149,9 @@ class PlayerConnectX(
                                                     }
                                                 } else {
                                                     team.skip(4)
-                                                    teamIn.writeInt(if (player.isAdmin) 1 else 0)
+                                                    val connection = (player.con as? GameVersionServer)?.playerConnectX
+                                                    val isHost = connection?.remoteHostGrant ?: player.isAdmin
+                                                    teamIn.writeInt(if (isHost) 1 else 0)
                                                 }
 
 

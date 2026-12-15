@@ -94,6 +94,19 @@ object GoBridge {
         connections.remove(id)
     }
 
+    @JvmStatic
+    fun setRemoteHost(id: String, host: Boolean): Boolean {
+        val connection = connections[id] ?: return false
+        if (connection.remoteHostGrant != host) {
+            connection.remoteHostGrant = host
+            if (connection.player != null) {
+                GameEngine.netEngine.e(null as com.corrodinggames.rts.gameFramework.j.c?)
+                GameEngine.netEngine.L()
+            }
+        }
+        return true
+    }
+
     /**
      * 对应协议 conn.packet: 把 Go 转来的客户端包喂给引擎.
      *
@@ -417,7 +430,8 @@ object GoBridge {
             o.addProperty("name", p.name)
             o.addProperty("team", p.team)
             o.addProperty("ready", true)
-            o.addProperty("host", p.index == 0)
+            val connection = (p.con as? GameVersionServer)?.playerConnectX
+            o.addProperty("host", connection?.remoteHostGrant ?: (p.index == 0))
             o.addProperty("bot", p.isAi)
             o.addProperty("spectator", false)
             return o.toString()

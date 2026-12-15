@@ -341,6 +341,23 @@ private fun dispatch(line: String) {
             respond(id, true)
         }
 
+        "conn.remoteHost" -> {
+            val room = req.get("room")?.asString
+            val conn = req.get("conn")?.asString
+            val host = req.get("host")
+            if (roomId.isBlank() || room != roomId || conn.isNullOrBlank() ||
+                host == null || !host.isJsonPrimitive || !host.asJsonPrimitive.isBoolean
+            ) {
+                respond(id, false, "room, connection, and a Boolean host grant are required")
+                return
+            }
+            val ok = Bridge.ready() && Bridge.call(
+                "setRemoteHost", String::class.java to conn,
+                Boolean::class.javaPrimitiveType!! to host.asBoolean
+            ) == true
+            respond(id, ok, if (ok) null else "connection not found")
+        }
+
         "conn.packet" -> {
             val conn = req.get("conn")?.asString ?: ""
             val ptype = req.get("ptype")?.asInt ?: 0
