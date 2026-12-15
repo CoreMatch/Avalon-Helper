@@ -88,6 +88,13 @@ object GoBridge {
     @JvmStatic
     fun closeConn(id: String) {
         val pcx = connections[id] ?: return
+        if (pcx.player == null && pcx.remoteHostGrant != null) {
+            // The virtual connection never acquired a player or a socket.
+            // Remove it from both indexes without running player leave hooks.
+            connections.remove(id, pcx)
+            pcx.netEngine.aM.remove(pcx)
+            return
+        }
         try {
             pcx.serverConnect.disconnect()
         } catch (e: Exception) {
