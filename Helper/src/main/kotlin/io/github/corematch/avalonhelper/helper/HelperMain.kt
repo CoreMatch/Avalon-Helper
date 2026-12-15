@@ -358,6 +358,21 @@ private fun dispatch(line: String) {
             respond(id, ok, if (ok) null else "connection not found")
         }
 
+        "conn.hostedSeat" -> {
+            val conn = req.get("conn")?.asString
+            val seat = req.get("seat")
+            if (roomId.isBlank() || req.get("room")?.asString != roomId || conn.isNullOrBlank() ||
+                seat == null || !seat.isJsonObject
+            ) {
+                respond(id, false, "room, connection and seat operation are required")
+                return
+            }
+            val ok = Bridge.ready() && Bridge.call(
+                "updateHostedSeat", String::class.java to conn, String::class.java to seat.toString()
+            ) == true
+            respond(id, ok, if (ok) null else "seat operation is unavailable")
+        }
+
         "conn.packet" -> {
             val conn = req.get("conn")?.asString ?: ""
             val ptype = req.get("ptype")?.asInt ?: 0
@@ -396,7 +411,7 @@ private fun dispatch(line: String) {
             respond(id, true)
         }
 
-        "room.settings" -> {
+        "room.settings", "room.hostedSettings" -> {
             val errReason = awaitEngine(120)
             if (errReason != null) {
                 respond(id, false, errReason); return
@@ -406,8 +421,13 @@ private fun dispatch(line: String) {
             if (settings == null || !settings.isJsonObject) {
                 respond(id, false, "missing settings"); return
             }
-            Bridge.call("applySettings", String::class.java to settings.toString())
-            respond(id, true)
+            if (op == "room.hostedSettings") {
+                val ok = Bridge.call("applyHostedSettings", String::class.java to settings.toString()) as Boolean
+                respond(id, ok, if (ok) null else "hosted settings are unavailable for this room")
+            } else {
+                Bridge.call("applySettings", String::class.java to settings.toString())
+                respond(id, true)
+            }
         }
 
         "room.removeplayer" -> {

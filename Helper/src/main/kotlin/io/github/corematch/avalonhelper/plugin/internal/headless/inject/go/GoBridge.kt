@@ -14,6 +14,7 @@
 package io.github.corematch.avalonhelper.plugin.internal.headless.inject.go
 
 import com.corrodinggames.rts.gameFramework.j.ai
+import com.corrodinggames.rts.game.n
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import io.github.corematch.avalonhelper.data.global.Data
@@ -23,6 +24,7 @@ import io.github.corematch.avalonhelper.game.event.game.PlayerJoinEvent
 import io.github.corematch.avalonhelper.game.event.game.PlayerLeaveEvent
 import io.github.corematch.avalonhelper.game.event.game.ServerGameOverEvent
 import io.github.corematch.avalonhelper.game.event.game.ServerGameStartEvent
+import io.github.corematch.avalonhelper.game.manage.MapManage
 import io.github.corematch.avalonhelper.game.player.AiPlayer
 import io.github.corematch.avalonhelper.game.player.PlayerHess
 import io.github.corematch.avalonhelper.helper.api.HelperEvents
@@ -103,6 +105,44 @@ object GoBridge {
                 GameEngine.netEngine.e(null as com.corrodinggames.rts.gameFramework.j.c?)
                 GameEngine.netEngine.L()
             }
+        }
+        return true
+    }
+
+    @JvmStatic
+    fun updateHostedSeat(id: String, seatJson: String): Boolean {
+        val connection = connections[id] ?: return false
+        val actor = connection.player ?: return false
+        val module = GameEngine.data
+        if (connection.remoteHostGrant == null || module.room.isStartGame) {
+            return false
+        }
+        val operation = JsonParser.parseString(seatJson).asJsonObject
+        val max = Data.configServer.maxPlayer
+        val target = operation.get("target")?.asInt
+        val destination = operation.get("destination")?.asInt
+        val team = operation.get("team")?.asInt
+        if (destination == null && team == null || target != null && (target !in 0 until max || connection.remoteHostGrant != true) ||
+            destination != null && destination !in 0 until max || team != null && team != -1 && team != -3 && team !in 0 until max
+        ) {
+            return false
+        }
+        synchronized(module.gameLinkServerData.teamOperationsSyncObject) {
+            val player = n.k(target ?: actor.index) ?: return false
+            if (destination != null && destination != player.k) {
+                if (connection.remoteHostGrant != true && n.k(destination) != null) {
+                    return false
+                }
+                GameEngine.netEngine.a(player, destination)
+            }
+            if (team != null) {
+                player.r = if (team == -1) player.k % 2 else team
+            }
+        }
+        GameEngine.netEngine.e(null as com.corrodinggames.rts.gameFramework.j.c?)
+        GameEngine.netEngine.L()
+        for ((conn, pcx) in connections) {
+            pcx.player?.let { events?.onEvent("player.update", conn, profileJson(it)) }
         }
         return true
     }
@@ -331,6 +371,33 @@ object GoBridge {
         s.get("maxUnits")?.asInt?.let { data.maxUnit = it }
     }
 
+    @JvmStatic
+    fun applyHostedSettings(settingsJson: String): Boolean {
+        val module = GameEngine.data
+        if (module.room.isStartGame) {
+            return false
+        }
+        val settings = JsonParser.parseString(settingsJson).asJsonObject
+        settings.get("defaultMapFile")?.asString?.let { filename ->
+            val entry = MapManage.gameMaps.values.firstOrNull { map ->
+                val (name, prefix) = map.split("@", limit = 2)
+                filename == "$prefix$name.tmx"
+            } ?: return false
+            val (name, prefix) = entry.split("@", limit = 2)
+            module.room.maps.mapName = name
+            module.room.maps.mapPlayer = prefix
+            module.room.maps.mapType = GameMaps.MapType.DefaultMap
+            GameEngine.netEngine.az = "maps/skirmish/$filename"
+            GameEngine.netEngine.ay.a = ai.a
+            GameEngine.netEngine.ay.b = filename
+        }
+        settings.get("aiDifficulty")?.asInt?.let { module.gameLinkServerData.aiDifficuld = it }
+        settings.get("revealedMap")?.asBoolean?.let { GameEngine.netEngine.ay.e = !it }
+        applySettings(settingsJson)
+        GameEngine.netEngine.L()
+        return true
+    }
+
     /**
      * 对应 room.removeplayer: AI 移除.
      * 照搬上游 AiPlayer.kickPlayer 链 (引擎侧 removePlayer + 移出房间列表).
@@ -424,17 +491,22 @@ object GoBridge {
         }
 
         /** 对应协议 PlayerProfile: id/name/team/ready/host/bot/spectator */
-        private fun profileJson(p: PlayerHess): String {
-            val o = JsonObject()
-            o.addProperty("id", p.connectHexID)
-            o.addProperty("name", p.name)
-            o.addProperty("team", p.team)
-            o.addProperty("ready", true)
-            val connection = (p.con as? GameVersionServer)?.playerConnectX
-            o.addProperty("host", connection?.remoteHostGrant ?: (p.index == 0))
-            o.addProperty("bot", p.isAi)
-            o.addProperty("spectator", false)
-            return o.toString()
+    }
+
+    private fun profileJson(p: PlayerHess): String {
+        val o = JsonObject()
+        o.addProperty("id", p.connectHexID)
+        o.addProperty("name", p.name)
+        o.addProperty("team", p.team)
+        o.addProperty("ready", true)
+        val connection = (p.con as? GameVersionServer)?.playerConnectX
+        o.addProperty("host", connection?.remoteHostGrant ?: (p.index == 0))
+        o.addProperty("bot", p.isAi)
+        val managed = connection?.remoteHostGrant != null
+        o.addProperty("spectator", managed && p.team == -3)
+        if (managed) {
+            o.addProperty("position", p.index)
         }
+        return o.toString()
     }
 }
